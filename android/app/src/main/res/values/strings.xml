@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Kwanzaa</string>
+    <string name="title_activity_main">Kwanzaa</string>
+    <string name="package_name">com.dlwwq.kwanzaa</string>
+    <string name="custom_url_scheme">com.dlwwq.kwanzaa</string>
+</resources>

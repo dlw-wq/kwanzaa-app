@@ -2,12 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kwanzaa kinara</title>
 <meta name="claude:search" content="A Kwanzaa companion app. A kinara with seven candles sits on a woven mat and lights one more candle each day from December 26 to January 1; tapping a candle opens that day's principle, meaning, greeting and practice. It opens with a short welcome explaining what Kwanzaa is. Speaker buttons play the pronunciation of Swahili words. Also covers the seven principles (Nguzo Saba), the history and symbols of the holiday, and zawadi gift ideas. Ochre, red, black and green holiday guide.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&display=swap" rel="stylesheet">
+<link href="fonts/fonts.css" rel="stylesheet">
 <style>
 /* Layout idea: the home screen is a mkeka (woven straw mat) with the kinara set on it;
    everything else is a quiet reading surface beneath a four-tab bar. */
@@ -34,7 +32,8 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--ground);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.55;
-  display:flex;flex-direction:column;-webkit-text-size-adjust:100%}
+  display:flex;flex-direction:column;-webkit-text-size-adjust:100%;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.05}
 p{margin:0}
 button{font:inherit;color:inherit}
@@ -44,7 +43,7 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .view[hidden]{display:none}
 
 /* tab bar */
-nav{background:var(--surface);border-top:1px solid var(--line)}
+nav{background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav ul{list-style:none;margin:0 auto;padding:0;max-width:760px;display:grid;grid-template-columns:repeat(4,1fr)}
 nav a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px 11px;text-decoration:none;
   color:var(--muted);font-family:var(--display);font-size:12.5px;font-weight:600;letter-spacing:.02em;border-top:3px solid transparent;margin-top:-1px}
@@ -118,6 +117,7 @@ nav a[aria-current="page"]{color:var(--ink);border-top-color:var(--accent)}
   background-image:repeating-linear-gradient(90deg,rgba(60,35,0,.13) 0 2px,transparent 2px 9px),repeating-linear-gradient(0deg,rgba(255,240,190,.20) 0 3px,transparent 3px 9px),repeating-linear-gradient(0deg,rgba(60,35,0,.10) 0 1px,transparent 1px 18px)}
 .welcome[hidden]{display:none}
 .welcome .band{margin:0}
+.welcome{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .winner{max-width:600px;margin:0 auto;padding:28px 20px 36px;display:flex;flex-direction:column;gap:18px}
 .welcome .kick{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.1em;text-transform:uppercase}
 .welcome h1{font-size:clamp(52px,16vw,96px);font-weight:800;font-stretch:78%;letter-spacing:-.02em;text-transform:uppercase}
