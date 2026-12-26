@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kwanzaa kinara</title>
+<meta name="claude:search" content="A Kwanzaa companion app. A kinara with seven candles sits on a woven mat and lights one more candle each day from December 26 to January 1; tapping a candle opens that day's principle, meaning, greeting and practice. It opens with a short welcome explaining what Kwanzaa is. Speaker buttons play the pronunciation of Swahili words. Also covers the seven principles (Nguzo Saba), the history and symbols of the holiday, and zawadi gift ideas. Ochre, red, black and green holiday guide.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: the home screen is a mkeka (woven straw mat) with the kinara set on it;
+   everything else is a quiet reading surface beneath a four-tab bar. */
+:root{
+  --ground:#eef0e7; --surface:#fbfcf7; --ink:#15180f; --muted:#5a6052; --line:#d3d7c8;
+  --mat:#e0a22e; --mat-deep:#c98a1c; --mat-ink:#1c1406;
+  --red:#b4261d; --green:#1d6a39; --black:#17130f; --wood:#3b2414; --wood-hi:#5a3a22;
+  --accent:#9c2018;
+  --display:"Bricolage Grotesque","Arial Narrow",system-ui,sans-serif;
+  --body:"Source Serif 4",Georgia,"Times New Roman",serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --ground:#0f130e; --surface:#191e16; --ink:#eceee3; --muted:#a3a995; --line:#30372b;
+    --mat:#d2952a; --mat-deep:#b47a17; --accent:#f0b03c;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --ground:#0f130e; --surface:#191e16; --ink:#eceee3; --muted:#a3a995; --line:#30372b;
+  --mat:#d2952a; --mat-deep:#b47a17; --accent:#f0b03c;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--ground);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.55;
+  display:flex;flex-direction:column;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.05}
+p{margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.view{max-width:760px;margin:0 auto;padding:0 16px 40px}
+.view[hidden]{display:none}
+
+/* tab bar */
+nav{background:var(--surface);border-top:1px solid var(--line)}
+nav ul{list-style:none;margin:0 auto;padding:0;max-width:760px;display:grid;grid-template-columns:repeat(4,1fr)}
+nav a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px 11px;text-decoration:none;
+  color:var(--muted);font-family:var(--display);font-size:12.5px;font-weight:600;letter-spacing:.02em;border-top:3px solid transparent;margin-top:-1px}
+nav a svg{width:22px;height:22px}
+nav a[aria-current="page"]{color:var(--ink);border-top-color:var(--accent)}
+
+/* mat hero */
+.mat{margin:0 -16px;padding:0 16px 8px;color:var(--mat-ink);
+  background-color:var(--mat);
+  background-image:
+    repeating-linear-gradient(90deg,rgba(60,35,0,.13) 0 2px,transparent 2px 9px),
+    repeating-linear-gradient(0deg,rgba(255,240,190,.20) 0 3px,transparent 3px 9px),
+    repeating-linear-gradient(0deg,rgba(60,35,0,.10) 0 1px,transparent 1px 18px);}
+.band{height:14px;margin:0 -16px;
+  background:repeating-linear-gradient(90deg,var(--black) 0 28px,var(--red) 28px 56px,var(--black) 56px 84px,var(--green) 84px 112px)}
+.mast{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;padding:20px 0 0}
+.mast h1{font-size:clamp(44px,13vw,84px);font-weight:800;font-stretch:78%;letter-spacing:-.02em;text-transform:uppercase}
+.status{font-family:var(--display);font-weight:700;font-size:15px;line-height:1.25;text-align:right;padding-bottom:6px}
+.status b{display:block;font-size:22px;font-weight:800}
+#kinara{display:block;width:100%;height:auto;max-width:640px;margin:4px auto 0;touch-action:manipulation}
+.candle{cursor:pointer}
+.candle:focus{outline:none}
+.candle:focus-visible .hit{stroke:var(--mat-ink);stroke-width:3;stroke-dasharray:6 5}
+.flame{transform-box:fill-box;transform-origin:50% 100%;transform:scale(0);opacity:0;transition:transform .6s cubic-bezier(.3,1.6,.5,1),opacity .4s}
+.lit .flame{transform:scale(1);opacity:1;animation:flicker 2.6s ease-in-out infinite}
+.glow{opacity:0;transition:opacity .8s}
+.lit .glow{opacity:1}
+@keyframes flicker{0%,100%{transform:scale(1) skewX(0)}25%{transform:scale(1.04,.95) skewX(2.5deg)}50%{transform:scale(.97,1.05) skewX(-2deg)}75%{transform:scale(1.03,.97) skewX(1.5deg)}}
+@media (prefers-reduced-motion:reduce){.lit .flame{animation:none}.flame,.glow{transition:none}}
+.hint{font-family:var(--display);font-size:13.5px;font-weight:600;text-align:center;padding:2px 0 10px;opacity:.85}
+.preview{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;font-family:var(--display);font-weight:700;font-size:14px;
+  background:var(--mat-ink);color:#f6e3b5;border-radius:6px;padding:8px 12px;margin:0 0 12px}
+.preview[hidden]{display:none}
+.preview button{background:#f6e3b5;color:var(--mat-ink);border:0;border-radius:4px;padding:5px 10px;font-weight:700;cursor:pointer}
+
+/* day card */
+.day{padding:26px 0 0;display:flex;flex-direction:column;gap:16px}
+.eyebrow{font-family:var(--display);font-size:13px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chip{display:inline-block;width:11px;height:22px;border-radius:5px 5px 2px 2px;border:1px solid rgba(128,128,128,.5)}
+.day h2{font-size:clamp(40px,11vw,68px);font-weight:800;font-stretch:80%;letter-spacing:-.015em;overflow-wrap:anywhere}
+.eng{font-family:var(--display);font-size:22px;font-weight:600;line-height:1.2}
+.say{font-family:var(--display);font-size:14px;color:var(--muted);font-weight:500}
+.def{font-size:19px;max-width:62ch}
+.def cite{display:block;font-size:14px;color:var(--muted);font-style:normal;margin-top:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.cell{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.cell h3{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.cell p{font-size:16px}
+.act{align-self:flex-start;background:var(--ink);color:var(--ground);border:0;border-radius:6px;padding:10px 16px;font-family:var(--display);font-weight:700;font-size:15px;cursor:pointer}
+.act[hidden]{display:none}
+
+.talk{display:flex;flex-direction:column;gap:10px;max-width:420px}
+.bubble{position:relative;font-family:var(--display);font-weight:700;font-size:17px;line-height:1.2;padding:12px 20px;border-radius:22px;width:fit-content;max-width:100%}
+.bubble small{display:block;font-weight:500;font-size:13px;opacity:.8}
+.bubble::after{content:"";position:absolute;bottom:-9px;border:10px solid transparent;border-bottom:0}
+.ask{background:var(--surface);border:1px solid var(--line)}
+.ask::after{left:24px;border-top-color:var(--line)}
+.answer{align-self:flex-end;color:#f2c462;font-size:24px;font-weight:800;padding:14px 44px;
+  background:linear-gradient(90deg,var(--red) 0 22px,var(--black) 22px calc(100% - 22px),var(--green) calc(100% - 22px))}
+.answer::after{right:30px;border-top-color:var(--black)}
+.def .w{display:inline-block}
+.write .def .w{animation:w .4s both;animation-delay:calc(var(--i)*55ms)}
+.write .answer{animation:w .5s both;animation-delay:.3s}
+@keyframes w{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){.write .def .w,.write .answer{animation:none}}
+.sym{flex:none;background:var(--mat);color:var(--mat-ink);border-radius:8px;display:block}
+.title{display:flex;gap:16px;align-items:flex-start}
+.title .sym{width:76px;height:76px;margin-top:4px}
+.title>div{min-width:0}
+.welcome{position:fixed;inset:0;z-index:10;overflow-y:auto;color:var(--mat-ink);background-color:var(--mat);
+  background-image:repeating-linear-gradient(90deg,rgba(60,35,0,.13) 0 2px,transparent 2px 9px),repeating-linear-gradient(0deg,rgba(255,240,190,.20) 0 3px,transparent 3px 9px),repeating-linear-gradient(0deg,rgba(60,35,0,.10) 0 1px,transparent 1px 18px)}
+.welcome[hidden]{display:none}
+.welcome .band{margin:0}
+.winner{max-width:600px;margin:0 auto;padding:28px 20px 36px;display:flex;flex-direction:column;gap:18px}
+.welcome .kick{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.1em;text-transform:uppercase}
+.welcome h1{font-size:clamp(52px,16vw,96px);font-weight:800;font-stretch:78%;letter-spacing:-.02em;text-transform:uppercase}
+.welcome .lead{font-size:21px;line-height:1.4;font-weight:600}
+.wlist{list-style:none;margin:0;padding:0;border-top:2px solid var(--mat-ink)}
+.wlist li{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid rgba(28,20,6,.35);font-size:16.5px;line-height:1.45}
+.wlist b{font-family:var(--display);font-weight:800;font-size:15px;letter-spacing:.04em;text-transform:uppercase;padding-top:2px}
+.welcome .go{align-self:flex-start;background:var(--mat-ink);color:#f6e3b5;border:0;border-radius:6px;padding:14px 22px;font-family:var(--display);font-weight:800;font-size:18px;cursor:pointer}
+.welcome :focus-visible{outline-color:var(--mat-ink)}
+.about{background:none;border:0;padding:0;font-family:var(--display);font-weight:700;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;color:inherit}
+.hintrow{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline;padding:2px 0 10px}
+.hintrow .hint{padding:0}
+.spk{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1.5px solid currentColor;background:none;color:inherit;cursor:pointer;vertical-align:middle;padding:0}
+.spk svg{width:18px;height:18px}
+.spk.on{background:var(--ink);color:var(--ground);border-color:var(--ink)}
+.bubble .spk.on,.welcome .spk.on{background:#f2c462;color:#17130f;border-color:#f2c462}
+.spk.sm{width:28px;height:28px;border-width:1px}.spk.sm svg{width:15px;height:15px}
+.hw{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.terms b.hw{display:flex;gap:8px}
+/* reading views */
+.head{padding:28px 0 6px;display:flex;flex-direction:column;gap:8px}
+.head h1{font-size:clamp(34px,9vw,52px);font-weight:800;font-stretch:80%;letter-spacing:-.015em}
+.head p{color:var(--muted);max-width:60ch}
+.prose{display:flex;flex-direction:column;gap:14px;max-width:64ch}
+section.block{padding-top:26px;display:flex;flex-direction:column;gap:14px}
+section.block>h2{font-size:24px;font-weight:800;font-stretch:85%}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.facts div{background:var(--surface);padding:12px 14px}
+.facts dt{font-family:var(--display);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.facts dd{margin:2px 0 0;font-family:var(--display);font-weight:700;font-size:18px;line-height:1.2}
+dl{margin:0}
+.rows{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.rows li{border-bottom:1px solid var(--line)}
+.rowbtn{display:grid;grid-template-columns:34px 1fr 48px;gap:4px 12px;width:100%;text-align:left;background:none;border:0;padding:14px 4px;cursor:pointer}
+.rowbtn:hover{background:var(--surface)}
+.rowbtn .sym{grid-column:3;grid-row:1/span 3;width:48px;height:48px;align-self:start}
+.num{grid-row:span 3;font-family:var(--display);font-weight:800;font-size:30px;line-height:1;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;align-items:center;gap:6px}
+.rowbtn .nm{font-family:var(--display);font-weight:800;font-size:22px;font-stretch:85%;line-height:1.1}
+.rowbtn .nm span{font-weight:500;color:var(--muted);font-size:16px}
+.rowbtn .dt{font-family:var(--display);font-size:13px;font-weight:600;color:var(--muted);letter-spacing:.03em}
+.rowbtn .ds{font-size:15.5px}
+.terms{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.terms li{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.terms b{font-family:var(--display);font-size:18px;font-weight:800;display:block;line-height:1.2}
+.terms i{font-family:var(--display);font-style:normal;font-size:13px;font-weight:600;color:var(--accent);letter-spacing:.04em;text-transform:uppercase}
+.terms p{font-size:15.5px;margin-top:4px}
+.colors{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-radius:6px;overflow:hidden}
+.colors div{padding:14px 12px;color:#fff;font-size:14.5px;line-height:1.35}
+.colors b{display:block;font-family:var(--display);font-size:18px}
+ol.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;max-width:62ch}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;align-self:flex-start;flex-wrap:wrap}
+.seg button{background:var(--surface);border:0;padding:9px 14px;font-family:var(--display);font-weight:600;font-size:14.5px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--ground)}
+.note{font-size:15px;color:var(--muted);max-width:62ch}
+.gift ul{margin:6px 0 0;padding-left:18px;font-size:15.5px;display:flex;flex-direction:column;gap:3px}
+table{border-collapse:collapse;width:100%;font-size:15.5px}
+.scroll{overflow-x:auto}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--display);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+td:first-child{font-family:var(--display);font-weight:700;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="welcome" id="welcome" role="dialog" aria-modal="true" aria-labelledby="wTitle" hidden>
+  <div class="band" aria-hidden="true"></div>
+  <div class="winner">
+    <p class="kick">Welcome</p>
+    <h1 id="wTitle">Kwanzaa</h1>
+    <p class="lead">A seven-day celebration of African American and Pan-African family, community and culture, held every year from December 26 to January 1.</p>
+    <ul class="wlist">
+      <li><b>What it is</b><span>A cultural holiday, not a religious one. People of any faith keep it, often alongside Christmas and New Year’s.</span></li>
+      <li><b>Origin</b><span>Created in 1966 by Dr. Maulana Karenga and modeled on African first-harvest festivals. The name comes from the Swahili for “first fruits.”</span></li>
+      <li><b>Seven days</b><span>Each day honors one of seven principles, the Nguzo Saba: unity, self-determination, collective work and responsibility, cooperative economics, purpose, creativity and faith.</span></li>
+      <li><b>The kinara</b><span>Each evening the family gathers, lights one more candle on the kinara and talks about that day’s principle.</span></li>
+      <li><b>The close</b><span>A feast called the Karamu on December 31, then a day of reflection and gifts for the children on January 1.</span></li>
+    </ul>
+    <button type="button" class="go" id="wGo">Open the kinara</button>
+  </div>
+</div>
+<main id="main">
+
+<!-- ============ KINARA (home) ============ -->
+<div class="view" id="v-kinara">
+  <div class="mat">
+    <div class="band" aria-hidden="true"></div>
+    <div class="mast">
+      <h1>Kwanzaa</h1>
+      <p class="status" id="status"></p>
+    </div>
+    <svg id="kinara" viewBox="0 0 700 430" role="group" aria-label="Kinara with seven candles. Choose a candle to read about its day."></svg>
+    <div class="hintrow"><p class="hint">Tap a candle to open its day</p><button type="button" class="about" id="aboutBtn">What is Kwanzaa?</button></div>
+    <div class="preview" id="preview" hidden><span id="previewText"></span><button type="button" id="previewOff">Back to today</button></div>
+  </div>
+  <article class="day" id="day" aria-live="polite"></article>
+</div>
+
+<!-- ============ SEVEN DAYS ============ -->
+<div class="view" id="v-days" hidden>
+  <header class="head">
+    <h1>The seven days</h1>
+    <p>Each day of Kwanzaa is given to one of the Nguzo Saba, the Seven Principles. Choose a day to see its candle on the kinara.</p>
+  </header>
+  <ul class="rows" id="dayRows"></ul>
+</div>
+
+<!-- ============ STORY ============ -->
+<div class="view" id="v-story" hidden>
+  <header class="head">
+    <h1>The story of Kwanzaa</h1>
+    <p>A seven-day celebration of African American and Pan-African family, community and culture.</p>
+  </header>
+  <dl class="facts">
+    <div><dt>Begins</dt><dd>December 26</dd></div>
+    <div><dt>Ends</dt><dd>January 1</dd></div>
+    <div><dt>Length</dt><dd>7 days, same dates every year</dd></div>
+    <div><dt>First celebrated</dt><dd>1966, Los Angeles</dd></div>
+  </dl>
+
+  <section class="block">
+    <h2>Where it comes from</h2>
+    <div class="prose">
+      <p>Kwanzaa was created in 1966 by Dr. Maulana Karenga, a scholar and activist who later became professor of Africana Studies at California State University, Long Beach. It grew out of the Black Freedom Movement in the months after the 1965 Watts uprising in Los Angeles, as a way for African Americans to reconnect with African cultural roots and to strengthen family and community. The first Kwanzaa ran from December 26, 1966 to January 1, 1967.</p>
+      <p>The holiday is modeled on first-harvest celebrations found across the African continent, among them those of the Ashanti, Yoruba and Zulu. Those festivals share five activities that Kwanzaa keeps: gathering the people, giving reverence to the creator and creation, remembering the ancestors, recommitting to shared values, and celebrating the good in life.</p>
+      <p>The name comes from the Swahili phrase <i>matunda ya kwanza</i>, “first fruits.” The extra “a” at the end gives the word seven letters, one for each principle. Swahili was chosen because it is spoken across many nations in Africa and belongs to no single ethnic group.</p>
+      <p>Kwanzaa is a cultural holiday, not a religious one. People of any faith keep it, and many families celebrate it alongside Christmas, Hanukkah or New Year’s.</p>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>The colors</h2>
+    <div class="colors">
+      <div style="background:#17130f"><b>Black</b>The people</div>
+      <div style="background:#b4261d"><b>Red</b>Their struggle</div>
+      <div style="background:#1d6a39"><b>Green</b>The future, and the hope that comes from struggle</div>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>The seven symbols</h2>
+    <ul class="terms">
+      <li><i>The crops</i><b class="hw" lang="sw">Mazao <span data-spk="mazao" data-word="Mazao" data-sm="1"></span></b><p>Fruits, nuts and vegetables. They stand for the harvest and the rewards of working together.</p></li>
+      <li><i>The mat</i><b class="hw" lang="sw">Mkeka <span data-spk="mkeka" data-word="Mkeka" data-sm="1"></span></b><p>A straw or cloth mat that the other symbols rest on. It stands for tradition and history, the foundation everything else is built on.</p></li>
+      <li><i>The candleholder</i><b class="hw" lang="sw">Kinara <span data-spk="kinara" data-word="Kinara" data-sm="1"></span></b><p>Holds the seven candles. It stands for the roots of the family: the ancestors.</p></li>
+      <li><i>The corn</i><b class="hw" lang="sw">Muhindi <span data-spk="muhindi" data-word="Muhindi" data-sm="1"></span></b><p>One ear for each child in the household. It stands for children and the future they carry.</p></li>
+      <li><i>The seven candles</i><b class="hw" lang="sw">Mishumaa Saba <span data-spk="mishumaa-saba" data-word="Mishumaa Saba" data-sm="1"></span></b><p>One black, three red, three green. Each stands for one of the Seven Principles.</p></li>
+      <li><i>The unity cup</i><b class="hw" lang="sw">Kikombe cha Umoja <span data-spk="kikombe-cha-umoja" data-word="Kikombe cha Umoja" data-sm="1"></span></b><p>Used to pour <span lang="sw">tambiko</span> (libation) for the ancestors and shared by the family as a sign of unity.</p></li>
+      <li><i>The gifts</i><b class="hw" lang="sw">Zawadi <span data-spk="zawadi" data-word="Zawadi" data-sm="1"></span></b><p>Given mainly to children. They stand for the labor and love of parents and the commitments children make and keep.</p></li>
+    </ul>
+    <p class="note">Two more are often displayed alongside them: the <b>Bendera</b>, the black, red and green flag, and a poster of the <b>Nguzo Saba</b>, the Seven Principles.</p>
+  </section>
+
+  <section class="block">
+    <h2>Lighting the kinara</h2>
+    <ol class="steps">
+      <li>Set the kinara on the mkeka with the black candle in the center, the three red candles to its left and the three green candles to its right.</li>
+      <li>Someone asks <b>“Habari gani?”</b> (“What’s the news?”). Everyone answers with the principle of the day.</li>
+      <li>On the first night, light the black candle. Each night after, relight the candles from the nights before and light one more.</li>
+      <li>Talk about what the day’s principle means and how the family will practice it.</li>
+      <li>Close with <b>“Harambee!”</b> (“Let’s all pull together!”), traditionally called out seven times.</li>
+    </ol>
+    <p class="note">Families differ on the order of the red and green candles. Many alternate red and green, working outward from the center. The official Kwanzaa guidance describes lighting left to right after the black candle, so the people come first, then the struggle, then the hope. Pick the order your family uses and the kinara in this app will follow it.</p>
+    <div class="seg" role="group" aria-label="Candle lighting order">
+      <button type="button" id="ordAlt" aria-pressed="true">Alternate red and green</button>
+      <button type="button" id="ordLtr" aria-pressed="false">Left to right</button>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>The last two days</h2>
+    <div class="prose">
+      <p><b>December 31 is the Karamu</b>, the great feast. Families and communities gather for food, music, dance, readings and remembrance of the ancestors. Dishes often draw on African, Caribbean and African American Southern cooking.</p>
+      <p><b>January 1 is Siku ya Taamuli</b>, the Day of Meditation. It is a quiet day for asking three questions: Who am I? Am I really who I say I am? Am I all I ought to be? It is also the day zawadi are most often given.</p>
+    </div>
+  </section>
+</div>
+
+<!-- ============ GIFTS ============ -->
+<div class="view" id="v-gifts" hidden>
+  <header class="head">
+    <h1 class="hw">Zawadi: the gifts <span data-spk="zawadi" data-word="Zawadi"></span></h1>
+    <p>Zawadi (zah-WAH-dee) are given mostly to children, to reward commitments made and kept through the year and to encourage growth, learning and pride in heritage.</p>
+  </header>
+
+  <dl class="facts">
+    <div><dt>Usually given</dt><dd>January 1, the day of Imani</dd></div>
+    <div><dt>Mostly for</dt><dd>Children, from parents and elders</dd></div>
+    <div><dt>Always include</dt><dd>A book and a heritage symbol</dd></div>
+  </dl>
+
+  <section class="block">
+    <h2>What makes a good zawadi</h2>
+    <div class="prose">
+      <p>Kwanzaa gifts are meant to be meaningful instead of expensive. By tradition every set of gifts includes <b>a book</b>, for the long African commitment to learning, and <b>a heritage symbol</b>, to tie the child to history and culture. Handmade gifts are prized, and gifts are never meant to put a family into debt.</p>
+      <p>Some families give one small gift on each of the seven days or exchange gifts at the Karamu feast on December 31. Adults exchange gifts too, though children come first.</p>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>Examples to give and receive</h2>
+    <ul class="terms gift">
+      <li><i>The tradition</i><b>Books</b><ul><li>Picture books and novels by Black authors</li><li>Biographies of leaders, artists and scientists</li><li>African folktales and proverbs</li><li>Poetry collections, cookbooks, family histories</li></ul></li>
+      <li><i>The tradition</i><b>Heritage symbols</b><ul><li>Kente, mudcloth or Ankara fabric, scarves and headwraps</li><li>African art, carvings, masks or prints</li><li>A kinara, mkeka or unity cup of their own</li><li>A framed family tree or map of family origins</li></ul></li>
+      <li><i>Kuumba in practice</i><b>Handmade</b><ul><li>Quilts, knitted or sewn clothing</li><li>Beaded jewelry and woven baskets</li><li>A family recipe book or photo album</li><li>A written poem, song or painted portrait</li></ul></li>
+      <li><i>Feeds the mind</i><b>Learning and making</b><ul><li>Journals, sketchbooks and art supplies</li><li>A djembe, kalimba or other instrument</li><li>Science, building or gardening kits</li><li>Museum memberships, classes or lessons</li></ul></li>
+      <li><i>Ujamaa in practice</i><b>From Black-owned makers</b><ul><li>Clothing, dolls, puzzles and games</li><li>Skin and hair care, candles, teas and spices</li><li>Art prints and stationery</li><li>A gift card to a local shop or bookstore</li></ul></li>
+      <li><i>No wrapping needed</i><b>Time and promises</b><ul><li>A recorded interview with a grandparent</li><li>A day of volunteering together</li><li>A first savings account or a matched deposit</li><li>A letter naming what you believe the child can become</li></ul></li>
+    </ul>
+  </section>
+
+  <section class="block">
+    <h2>A gift for each principle</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Principle</th><th>Gift idea</th></tr></thead>
+      <tbody id="giftRows"></tbody>
+    </table></div>
+  </section>
+</div>
+</main>
+
+<nav aria-label="Sections">
+  <ul>
+    <li><a href="#kinara" data-tab="kinara"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 21h16M6 21v-5M12 21v-8M18 21v-5M6 12c-1-1.5 0-3 0-4 0 1 1 2.5 0 4zM12 9c-1-1.5 0-3 0-4 0 1 1 2.5 0 4zM18 12c-1-1.5 0-3 0-4 0 1 1 2.5 0 4z"/></svg>Kinara</a></li>
+    <li><a href="#days" data-tab="days"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Seven days</a></li>
+    <li><a href="#story" data-tab="story"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5zM12 6v14"/></svg>Story</a></li>
+    <li><a href="#gifts" data-tab="gifts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7c-1.5-4-6-3.5-5-1 .6 1.300 3 1 5 1zm0 0c1.5-4 6-3.5 5-1-.6 1.300-3 1-5 1z"/></svg>Zawadi</a></li>
+  </ul>
+</nav>
+
+<script>
+/* ---------- content ---------- */
+const DAYS = [
+ {name:"Umoja", eng:"Unity", say:"oo-MOH-jah", color:"black",
+  def:"To strive for and maintain unity in the family, community, nation and race.",
+  candle:"The black candle stands for the people. It is lit first and sits at the center.",
+  practice:"Share a meal with everyone at one table. Call or visit a relative you have not spoken to in a while.",
+  ask:"Where could I mend or strengthen a bond this year?",
+  gift:"A family photo album, or a game the whole household plays together"},
+ {name:"Kujichagulia", eng:"Self-Determination", say:"koo-jee-chah-goo-LEE-ah", color:"red",
+  def:"To define ourselves, name ourselves, create for ourselves and speak for ourselves.",
+  candle:"A red candle, for the struggle.",
+  practice:"Tell the story of a family name, or of an ancestor who chose their own path. Write down one goal that is yours alone.",
+  ask:"Who do I say I am, and who decided that?",
+  gift:"A journal, or a biography of someone who shaped their own path"},
+ {name:"Ujima", eng:"Collective Work and Responsibility", say:"oo-JEE-mah", color:"green",
+  def:"To build and maintain our community together, and to make our brothers’ and sisters’ problems our problems and solve them together.",
+  candle:"A green candle, for the future and hope.",
+  practice:"Do one job together as a household or block: cook for a neighbor, clean a shared space, help someone move.",
+  ask:"Whose burden could I help carry?",
+  gift:"A garden or tool kit to use together, or a promise of a shared volunteer day"},
+ {name:"Ujamaa", eng:"Cooperative Economics", say:"oo-jah-MAH-ah", color:"red",
+  def:"To build and maintain our own stores, shops and other businesses, and to profit from them together.",
+  candle:"A red candle, for the struggle.",
+  practice:"Buy from a Black-owned business today. Talk as a family about saving, sharing and pooling resources.",
+  ask:"Where does my money go, and whom does it build up?",
+  gift:"Something from a Black-owned shop, or a child’s first savings account"},
+ {name:"Nia", eng:"Purpose", say:"NEE-ah", color:"green",
+  def:"To make our collective vocation the building and developing of our community, in order to restore our people to their traditional greatness.",
+  candle:"A green candle, for the future and hope.",
+  practice:"Each person names one thing they will do in the new year that serves someone beyond themselves.",
+  ask:"What am I working toward, and who is it for?",
+  gift:"A planner, or lessons toward a skill they want to master"},
+ {name:"Kuumba", eng:"Creativity", say:"koo-OOM-bah", color:"red",
+  def:"To do always as much as we can, in the way we can, in order to leave our community more beautiful and beneficial than we inherited it.",
+  candle:"A red candle, for the struggle.",
+  practice:"Tonight is the Karamu feast. Cook, decorate, drum, dance, read a poem. Make something with your hands.",
+  ask:"What will I leave better than I found it?",
+  gift:"Art supplies, a craft kit or a musical instrument"},
+ {name:"Imani", eng:"Faith", say:"ee-MAH-nee", color:"green",
+  def:"To believe with all our heart in our people, our parents, our teachers, our leaders, and the righteousness and victory of our struggle.",
+  candle:"A green candle, for the future and hope. With it, all seven are burning.",
+  practice:"A quiet day of reflection, and the traditional day for zawadi. Honor the elders and ancestors by name.",
+  ask:"Who am I? Am I really who I say I am? Am I all I ought to be?",
+  gift:"A framed portrait of an ancestor, or a letter saying what you believe they can become"}
+];
+/* The symbol of each principle, redrawn from the Us Organization's Nguzo Saba chart. 48x48, drawn in currentColor. */
+const heart = (x,y,r) => `<path transform="translate(${x} ${y}) rotate(${r}) scale(1.45)" d="M0 5C-7-1-4-6 0-3C4-6 7-1 0 5Z" fill="currentColor" stroke="none"/>`;
+const SYMBOLS = [
+ /* Umoja: two interlaced loops */
+ `<defs><clipPath id="uk"><circle cx="24" cy="14.1" r="4.6"/><circle cx="24" cy="33.9" r="4.6"/></clipPath></defs>
+  <rect x="5" y="17" width="38" height="14" rx="7" transform="rotate(45 24 24)" stroke-width="3.6"/>
+  <rect x="5" y="17" width="38" height="14" rx="7" transform="rotate(-45 24 24)" stroke="var(--mat)" stroke-width="7.5"/>
+  <rect x="5" y="17" width="38" height="14" rx="7" transform="rotate(-45 24 24)" stroke-width="3.6"/>
+  <g clip-path="url(#uk)"><rect x="5" y="17" width="38" height="14" rx="7" transform="rotate(45 24 24)" stroke="var(--mat)" stroke-width="7.5"/>
+  <rect x="5" y="17" width="38" height="14" rx="7" transform="rotate(45 24 24)" stroke-width="3.6"/></g>`,
+ /* Kujichagulia: the stool */
+ `<path d="M5 11C13 19 35 19 43 11" stroke-width="3.4"/><path d="M12 19.5H36" stroke-width="2.6"/>
+  <path d="M24 20V34" stroke-width="4.5"/><path d="M12.500 27Q18 20.500 22 27Q18 33.500 12.500 27Z M35.500 27Q30 20.500 26 27Q30 33.500 35.500 27Z" stroke-width="2.8"/>
+  <path d="M11 34.5H37" stroke-width="2.6"/><path d="M6 39H42" stroke-width="3"/>`,
+ /* Ujima: four linked hearts */
+ `<path d="M11 11L37 37M37 11L11 37" stroke-width="4.5"/><rect x="19" y="19" width="10" height="10" fill="currentColor" stroke="none"/>
+  ${heart(10.500,10.500,-45)}${heart(37.500,10.500,45)}${heart(10.500,37.500,-135)}${heart(37.500,37.500,135)}`,
+ /* Ujamaa: two interlocking half circles */
+ `<path d="M15 4C39 14 39 34 15 44M33 4C9 14 9 34 33 44" stroke-width="4.4"/>`,
+ /* Nia */
+ `<path d="M24 4V30" stroke-width="3.6"/><path d="M16.500 11H31.500" stroke-width="3"/>
+  <path d="M24 27C15 27 13 36 17.500 41.500C21 45.500 27 45.500 30.500 41.500C35 36 33 27 24 27Z" fill="currentColor" stroke="none"/>`,
+ /* Kuumba: seven rays */
+ `<path d="M17 18L15 3M17 18L33 3M17 18H45M17 18L40 41M17 18L13 46M17 18L5 12M17 18L6 23" stroke-width="2.3"/>`,
+ /* Imani */
+ `<ellipse cx="24" cy="13.500" rx="8" ry="9.500" stroke-width="3.2"/><path d="M24 5V23" stroke-width="2"/>
+  <path d="M20.500 9.500H27.500M20 13.500H28M20.500 17.500H27.500" stroke-width="1.7"/><path d="M12 26H36M24 26V45" stroke-width="5" stroke-linecap="butt"/>`
+];
+const sym = n => `<svg class="sym" viewBox="-6 -6 60 60" role="img" aria-label="Symbol of ${DAYS[n-1].name}" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${SYMBOLS[n-1].replace(/\.500/g,".5")}</svg>`;
+/* pronunciation: a speaker button that plays audio/<slug>.mp3 (synthesized Swahili) */
+const spk = (slug,word,sm) => `<button type="button" class="spk${sm?" sm":""}" data-say="${slug}" aria-label="Hear ${word} pronounced"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.500l5 4v-13l-5 4z" fill="currentColor"/><path d="M16 9a4.500 4.500 0 010 6M18.500 6.500a8 8 0 010 11"/></svg></button>`.replace(/\.500/g,".5");
+let player=null, playingBtn=null;
+document.addEventListener("click",e=>{
+  const b=e.target.closest(".spk"); if(!b) return;
+  e.stopPropagation();
+  if(player){ player.pause(); playingBtn?.classList.remove("on"); }
+  player=new Audio("audio/"+b.dataset.say+".mp3"); playingBtn=b; b.classList.add("on");
+  const done=()=>b.classList.remove("on");
+  player.addEventListener("ended",done); player.addEventListener("error",done);
+  player.play().catch(done);
+});
+/* candle positions run 0..6 left to right: three red, black, three green */
+const POS_COLOR = ["red","red","red","black","green","green","green"];
+const ORDERS = { alt:[3,2,4,1,5,0,6], ltr:[3,0,1,2,4,5,6] };  // position lit on day 1..7
+
+/* ---------- dates ---------- */
+function season(now){
+  const y=now.getFullYear(), m=now.getMonth(), d=now.getDate();
+  if(m===11 && d>=26) return {day:d-25, startYear:y};
+  if(m===0 && d===1)  return {day:7, startYear:y-1};
+  const start=new Date(y,11,26), today=new Date(y,m,d);
+  return {day:0, startYear:y, until:Math.round((start-today)/864e5)};
+}
+const S = season(new Date());
+const dateOf = n => new Date(S.startYear, 11, 25+n);
+const fmt = (dt,o) => dt.toLocaleDateString(undefined,o);
+
+/* ---------- state ---------- */
+const state = { sel: S.day||1, preview: 0, order: "alt" };
+let welcomed = false;
+try{ welcomed = localStorage.getItem("kwanzaa.welcomed")==="1"; }catch(e){}
+const welcomeEl = document.getElementById("welcome");
+function showWelcome(on){ welcomeEl.hidden=!on; if(on){ document.getElementById("wGo").focus({preventScroll:true}); welcomeEl.scrollTop=0; } }
+document.getElementById("wGo").addEventListener("click",()=>{ welcomed=true; try{localStorage.setItem("kwanzaa.welcomed","1")}catch(e){} showWelcome(false); });
+document.getElementById("aboutBtn").addEventListener("click",()=>showWelcome(true));
+addEventListener("keydown",e=>{ if(e.key==="Escape" && !welcomeEl.hidden) document.getElementById("wGo").click(); });
+try{ const o=localStorage.getItem("kwanzaa.order"); if(ORDERS[o]) state.order=o; }catch(e){}
+const litThrough = () => state.preview || S.day;
+/* with left-to-right lighting the candle colours follow position, not the alternating scheme */
+const colorOf = n => POS_COLOR[ORDERS[state.order][n-1]];
+const COLOR_NOTE = {black:"The black candle stands for the people. It is lit first and sits at the center.",
+  red:"A red candle, for the struggle.", green:"A green candle, for the future and hope."};
+const HEX = {black:"var(--black)", red:"var(--red)", green:"var(--green)"};
+
+/* ---------- kinara ---------- */
+const svg = document.getElementById("kinara");
+function drawKinara(){
+  const order = ORDERS[state.order], dayAt = {};
+  order.forEach((p,i)=>dayAt[p]=i+1);
+  const lit = litThrough();
+  let s = `<defs>
+    <radialGradient id="gl"><stop offset="0" stop-color="#fff6c8" stop-opacity=".95"/><stop offset=".45" stop-color="#ffd257" stop-opacity=".45"/><stop offset="1" stop-color="#ffd257" stop-opacity="0"/></radialGradient>
+    <linearGradient id="fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff7a1a"/><stop offset=".55" stop-color="#ffc631"/><stop offset="1" stop-color="#fff3b0"/></linearGradient>
+    <linearGradient id="wd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a3a22"/><stop offset="1" stop-color="#2e1b0e"/></linearGradient>
+  </defs>
+  <ellipse cx="350" cy="408" rx="330" ry="14" fill="rgba(40,22,0,.28)"/>`;
+  /* stepped wooden base */
+  for(let i=0;i<7;i++){
+    const x=350+(i-3)*82, top=292-(3-Math.abs(i-3))*24;
+    s+=`<rect x="${x-41}" y="${top}" width="82.5" height="${372-top}" fill="url(#wd)"/>
+        <rect x="${x-41}" y="${top}" width="82.5" height="5" fill="#7a5433" opacity=".7"/>
+        <rect x="${x-21}" y="${top-10}" width="42" height="11" rx="3" fill="#2e1b0e"/>`;
+  }
+  s+=`<rect x="40" y="370" width="620" height="34" rx="5" fill="#2e1b0e"/>`;
+  for(let k=0;k<25;k++){ const x=62+k*24; s+=`<path d="M${x} 387l8-9 8 9-8 9z" fill="${k%2?'#b4261d':'#e0a22e'}" opacity=".9"/>`; }
+  /* candles */
+  for(let i=0;i<7;i++){
+    const x=350+(i-3)*82, top=292-(3-Math.abs(i-3))*24, d=dayAt[i], D=DAYS[d-1];
+    const isLit=d<=lit, sel=d===state.sel, H=150, cy=top-10-H;
+    s+=`<g class="candle${isLit?' lit':''}" data-day="${d}" role="button" tabindex="0" aria-pressed="${sel}"
+          aria-label="Day ${d}, ${D.name}, ${D.eng}. ${POS_COLOR[i]} candle, ${isLit?'lit':'not lit'}.">
+      <rect class="hit" x="${x-39}" y="${cy-62}" width="78" height="${372-cy+62}" rx="8" fill="transparent"/>
+      <circle class="glow" cx="${x}" cy="${cy-26}" r="52" fill="url(#gl)"/>
+      <rect x="${x-15}" y="${cy}" width="30" height="${H}" rx="5" fill="${HEX[POS_COLOR[i]]}"/>
+      <rect x="${x-15}" y="${cy}" width="8" height="${H}" rx="4" fill="#fff" opacity=".13"/>
+      <path d="M${x} ${cy}v-9" stroke="#1a1208" stroke-width="2.5" stroke-linecap="round"/>
+      <g class="flame"><path d="M${x} ${cy-5}c-13-9-10-27 0-44 10 17 13 35 0 44z" fill="url(#fl)"/>
+        <path d="M${x} ${cy-7}c-6-5-5-13 0-21 5 8 6 16 0 21z" fill="#fff8d6"/></g>
+      <circle cx="${x}" cy="${top+34}" r="15" fill="${sel?'#e0a22e':'transparent'}" stroke="#e0a22e" stroke-width="2"/>
+      <text x="${x}" y="${top+40.5}" text-anchor="middle" font-family="Bricolage Grotesque,sans-serif" font-weight="800" font-size="18" fill="${sel?'#1c1406':'#e0a22e'}">${d}</text>
+    </g>`;
+  }
+  svg.innerHTML = s;
+}
+const dayEl=document.getElementById("day");
+function write(){ dayEl.classList.remove("write"); void dayEl.offsetWidth; dayEl.classList.add("write"); }
+function pick(el){ const g=el.closest(".candle"); if(!g) return; state.sel=+g.dataset.day; render(); write(); }
+svg.addEventListener("click",e=>pick(e.target));
+svg.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); const d=e.target.closest(".candle")?.dataset.day; pick(e.target);
+  svg.querySelector(`.candle[data-day="${d}"]`)?.focus(); }});
+
+/* ---------- home card ---------- */
+function drawStatus(){
+  const el=document.getElementById("status");
+  if(S.day) el.innerHTML=`<b>Day ${S.day} of 7</b>${fmt(new Date(),{weekday:"long",month:"long",day:"numeric"})}`;
+  else el.innerHTML=`<b>${S.until} ${S.until===1?"day":"days"} to go</b>Begins ${fmt(dateOf(1),{weekday:"long",month:"long",day:"numeric"})}`;
+  const p=document.getElementById("preview"); p.hidden=!state.preview;
+  if(state.preview) document.getElementById("previewText").textContent=`Preview: the kinara as it looks on day ${state.preview}`;
+}
+function drawDay(){
+  const n=state.sel, D=DAYS[n-1], c=colorOf(n), lit=litThrough();
+  const when = S.day===n ? "Today" : fmt(dateOf(n),{weekday:"long",month:"long",day:"numeric"});
+  const st = n<=lit ? (S.day===n&&!state.preview?"lit tonight":"lit") : "not yet lit";
+  document.getElementById("day").innerHTML = `
+    <p class="eyebrow"><span class="chip" style="background:${HEX[c]}"></span>Day ${n} · ${when} · ${st}</p>
+    <div class="title">${sym(n)}<div><div class="hw"><h2 lang="sw">${D.name}</h2>${spk(D.name.toLowerCase(),D.name)}</div><p class="eng">${D.eng}</p><p class="say">Say it: ${D.say}</p></div></div>
+    <p class="def">${D.def.split(" ").map((w,i)=>`<span class="w" style="--i:${i}">${w}</span>`).join(" ")}<cite>From the Nguzo Saba, the Seven Principles, by Dr. Maulana Karenga</cite></p>
+    <div class="talk" role="group" aria-label="The greeting for this day">
+      <p class="bubble ask"><span class="hw">Habari gani? ${spk("habari-gani","Habari gani",1)}</span><small>What’s the news?</small></p>
+      <p class="bubble answer" lang="sw">${D.name}!</p>
+    </div>
+    <div class="grid">
+      <div class="cell"><h3>The candle</h3><p>${state.order==="alt"?D.candle:COLOR_NOTE[c]}</p></div>
+      <div class="cell"><h3>Practice it</h3><p>${D.practice}</p></div>
+      <div class="cell"><h3>Ask yourself</h3><p>${D.ask}</p></div>
+    </div>
+    <button type="button" class="act" id="pv" ${n===lit?"hidden":""}>Show the kinara on day ${n}</button>`;
+  const b=document.getElementById("pv");
+  b.onclick=()=>{ state.preview = n===S.day ? 0 : n; render(); };
+}
+
+/* ---------- lists ---------- */
+function drawLists(){
+  document.getElementById("dayRows").innerHTML = DAYS.map((D,i)=>`
+    <li><button type="button" class="rowbtn" data-go="${i+1}">
+      <span class="num">${i+1}<span class="chip" style="background:${HEX[colorOf(i+1)]}"></span></span>
+      <span class="nm" lang="sw">${D.name} <span lang="en">· ${D.eng}</span></span>
+      <span class="dt">${fmt(dateOf(i+1),{weekday:"short",month:"long",day:"numeric"})}${S.day===i+1?" · Today":""}${i===5?" · Karamu feast":""}${i===6?" · Day of Meditation":""}</span>
+      <span class="ds">${D.def}</span>
+      ${sym(i+1)}
+    </button></li>`).join("");
+  document.getElementById("giftRows").innerHTML = DAYS.map(D=>`<tr><td>${D.name}<br><span style="font-weight:500;color:var(--muted)">${D.eng}</span></td><td>${D.gift}</td></tr>`).join("");
+  document.getElementById("ordAlt").setAttribute("aria-pressed", state.order==="alt");
+  document.getElementById("ordLtr").setAttribute("aria-pressed", state.order==="ltr");
+}
+document.getElementById("dayRows").addEventListener("click",e=>{
+  const b=e.target.closest("[data-go]"); if(!b) return;
+  state.sel=+b.dataset.go; render(); location.hash="kinara";
+});
+for(const [id,o] of [["ordAlt","alt"],["ordLtr","ltr"]])
+  document.getElementById(id).addEventListener("click",()=>{ state.order=o; try{localStorage.setItem("kwanzaa.order",o)}catch(e){} render(); });
+document.getElementById("previewOff").addEventListener("click",()=>{ state.preview=0; state.sel=S.day||1; render(); });
+
+/* ---------- routing ---------- */
+const TABS=["kinara","days","story","gifts"];
+function route(){
+  const t = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "kinara";
+  TABS.forEach(k=>document.getElementById("v-"+k).hidden = k!==t);
+  document.querySelectorAll("nav a").forEach(a=> a.dataset.tab===t ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current"));
+  document.getElementById("main").scrollTop=0;
+}
+addEventListener("hashchange",route);
+
+function render(){ drawKinara(); drawStatus(); drawDay(); drawLists(); }
+function start(saved){
+  if(saved && saved.sel>=1 && saved.sel<=7) state.sel=saved.sel;
+  if(saved && saved.preview>=1 && saved.preview<=7) state.preview=saved.preview;
+  if(saved && saved.w) welcomed=true;
+  document.querySelectorAll("[data-spk]").forEach(el=>el.outerHTML=spk(el.dataset.spk,el.dataset.word,el.dataset.sm));
+  render(); route();
+  if(!welcomed) showWelcome(true);
+}
+window.claude?.hot?.snapshot?.(()=>({sel:state.sel,preview:state.preview,w:welcomed}));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>
