@@ -8,6 +8,7 @@ A Kwanzaa companion app. A kinara lights one more candle each day from December 
   - `index.html` — the whole app (HTML, CSS and JavaScript in one file)
   - `audio/` — pronunciation clips for the Swahili words, generated with an ElevenLabs AI voice ("Masanja", a native Swahili voice); have a Swahili speaker check them before release
   - `video/` — the 90-second "What is Kwanzaa?" intro video (narrated by the ElevenLabs voice "Kelli LaShae") shown on the welcome page
+  - `manifest.webmanifest` — lets the site open full-screen when added to a phone's home screen
   - `share-card.jpg` — the picture shown in link previews when the site address is shared
   - `fonts/` — Bricolage Grotesque and Source Serif 4 (SIL Open Font License), bundled so the app works offline
 - `assets/intro-video/` — source of the intro video. `render.js` rebuilds it (needs Playwright and ffmpeg) from the AI-voiced narrations and their timings in `timings.json`. `node render.js kelli-photo` makes the version shipped in the app, whose picture is an AI clip generated from a kinara photo (`photo-version/`); `node render.js kelli` or `masanja` makes the earlier fully animated version (`intro.html`), which shows the candles being lit in order
@@ -30,6 +31,10 @@ Run `npm install` once. After every change in `www/`, run `npm run sync` to copy
 The app is written to `android/app/build/outputs/apk/debug/app-debug.apk`. `npm run android` opens the project in Android Studio.
 
 **iOS** needs a Mac with Xcode. `npm run ios` opens the project; choose a simulator or device and press Run.
+
+## Publish the website and test builds
+
+`scripts/publish-site.sh` copies `www/` to the `gh-pages` branch, which GitHub Pages serves at https://dlw-wq.github.io/kwanzaa-app/. If an Android build exists it is published too, at https://dlw-wq.github.io/kwanzaa-app/download/kwanzaa.apk, so testers can install it from a link. iPhone testers open the site in Safari and choose Share, then Add to Home Screen.
 
 ## Before release
 
