@@ -36,19 +36,19 @@ body{color:var(--mat-ink);background-color:var(--mat);
 <div class="scene" id="s1">
   <p class="kick">Welcome</p>
   <h1 class="head xl">Kwanzaa</h1>
-  <p class="sub" data-at="1.0">A seven-day celebration of African American and Pan-African family, community and culture.</p>
-  <p class="chip" data-at="8.4">December 26 – January 1</p>
+  <p class="sub" data-at="s1sub">A seven-day celebration of African American and Pan-African family, community and culture.</p>
+  <p class="chip" data-at="s1chip">December 26 – January 1</p>
 </div>
 <div class="scene" id="s2">
   <p class="kick">What it is</p>
   <h1 class="head">A cultural holiday, not a religious one</h1>
-  <p class="sub" data-at="16.0">People of any faith keep it, often alongside Christmas and New Year’s.</p>
+  <p class="sub" data-at="s2sub">People of any faith keep it, often alongside Christmas and New Year’s.</p>
 </div>
 <div class="scene" id="s3">
   <p class="kick">Origin</p>
   <h1 class="head">Created in 1966 by Dr. Maulana Karenga</h1>
-  <p class="sub" data-at="27.2">Modeled on African first-harvest festivals.</p>
-  <p class="sub" data-at="30.8">The name comes from the Swahili for “first fruits.”</p>
+  <p class="sub" data-at="s3sub1">Modeled on African first-harvest festivals.</p>
+  <p class="sub" data-at="s3sub2">The name comes from the Swahili for “first fruits.”</p>
 </div>
 <div class="scene" id="s4">
   <p class="kick">Seven days, seven principles</p>
@@ -58,13 +58,13 @@ body{color:var(--mat-ink);background-color:var(--mat);
 <div class="scene" id="s5">
   <p class="kick">Each evening</p>
   <h1 class="head">Light one more candle</h1>
-  <p class="sub" data-at="55.4">The family gathers and talks about that day’s principle.</p>
+  <p class="sub" data-at="s5sub">The family gathers and talks about that day’s principle.</p>
 </div>
 <div class="scene" id="s6">
   <p class="kick">The close</p>
   <h1 class="head">Karamu, the feast</h1>
-  <p class="chip" data-at="61.6">December 31</p>
-  <p class="sub" data-at="63.3">Then a day of reflection, and gifts for the children, on January 1.</p>
+  <p class="chip" data-at="s6chip">December 31</p>
+  <p class="sub" data-at="s6sub">Then a day of reflection, and gifts for the children, on January 1.</p>
 </div>
 <div id="days"></div>
 
@@ -78,9 +78,8 @@ const DAYS=[["Umoja","Unity"],["Kujichagulia","Self-Determination"],["Ujima","Co
 const POS_COLOR=["red","red","red","black","green","green","green"];
 const ORDER=[3,2,4,1,5,0,6];                       // position lit on day 1..7
 const HEX={black:"#17130f",red:"#b4261d",green:"#1d6a39"};
-const LIT_AT=[40.34,41.24,42.80,45.15,46.75,47.49,48.55];   // when each principle is spoken
-const SCENES=[["s1",0.2,12.3],["s2",12.8,21.9],["s3",22.4,35.0],["s4",35.5,40.1],["s5",50.6,58.0],["s6",58.4,999]];
-const DAY_END=50.2;
+/* Timing comes from the narration: render.js sets window.TIMING from timings.json before the first frame. */
+let T={scenes:{},at:{},lit:[1,2,3,4,5,6,7],dayEnd:8};
 
 /* one caption per principle */
 document.getElementById("days").innerHTML=DAYS.map((d,i)=>`<div class="scene" id="d${i+1}">
@@ -121,23 +120,23 @@ function show(el,t,a,b){            // fade and rise in at a, fade out before b
   el.style.opacity=Math.min(i,o); el.style.transform=`translateY(${(1-i)*18}px)`;
 }
 window.renderAt=function(t){
-  for(const [id,a,b] of SCENES){ const el=document.getElementById(id); show(el,t,a,b);
-    el.querySelectorAll("[data-at]").forEach(c=>{ const p=ease((t-+c.dataset.at)/0.5); c.style.opacity=p; c.style.transform=`translateY(${(1-p)*14}px)`; }); }
+  for(const [id,[a,b]] of Object.entries(T.scenes)){ const el=document.getElementById(id); show(el,t,a,b);
+    el.querySelectorAll("[data-at]").forEach(c=>{ const p=ease((t-T.at[c.dataset.at])/0.5); c.style.opacity=p; c.style.transform=`translateY(${(1-p)*14}px)`; }); }
   for(let d=1;d<=7;d++){
-    const L=LIT_AT[d-1], end=d<7?LIT_AT[d]:DAY_END;
+    const L=T.lit[d-1], end=d<7?T.lit[d]:T.dayEnd;
     show(document.getElementById("d"+d),t,L-0.1,end+0.25);
     const f=document.getElementById("f"+d), x=+f.dataset.x, y=+f.dataset.y, p=(t-L)/0.6;
     const sc=p<=0?0:back(p), fx=1+0.04*Math.sin(t*7.1+d*1.3), fy=1+0.05*Math.sin(t*5.3+d*2.1), sk=2.5*Math.sin(t*4.3+d*1.7);
     f.setAttribute("opacity",clamp(p*2));
     f.setAttribute("transform",`translate(${x} ${y}) skewX(${sk}) scale(${sc*fx} ${sc*fy}) translate(${-x} ${-y})`);
     document.getElementById("g"+d).setAttribute("opacity",ease((t-L)/0.9)*(0.92+0.08*Math.sin(t*6+d)));
-    const on=t>=L&&t<end+0.25&&t<DAY_END;      // highlight the day being named
+    const on=t>=L&&t<end+0.25&&t<T.dayEnd;      // highlight the day being named
     document.getElementById("n"+d).setAttribute("fill",on?"#e0a22e":"transparent");
     document.getElementById("t"+d).setAttribute("fill",on?"#1c1406":"#e0a22e");
   }
   const k=ease((t-0.1)/0.9); svg.style.opacity=k; svg.style.transform=`translateY(${(1-k)*40}px)`;
 };
-window.renderAt(0);
+window.setTiming=function(x){ T=x; window.renderAt(0); };
 </script>
 </body>
 </html>

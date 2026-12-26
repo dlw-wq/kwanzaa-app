@@ -1,13 +1,18 @@
 // Renders intro.html frame by frame and joins it with narration.mp3.
-// Needs Playwright (with Chromium) and ffmpeg.  Usage: node render.js [out.mp4]
-// With "--stills 5,20,41.5" it writes still frames instead (still-<t>.png) for a quick check.
+// Needs Playwright (with Chromium) and ffmpeg.
+// Usage: node render.js <voice> [out.mp4]      voice is a key in timings.json (masanja, kelli)
+//        node render.js <voice> --stills 5,20,41.5 [dir]   writes still-<t>.png for a quick check
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const path = require('path');
 
-const FPS = 30, DURATION = 70, SIZE = 1080;
+const FPS = 30, SIZE = 1080;
 const here = __dirname;
-const args = process.argv.slice(2);
+const voice = process.argv[2];
+const T = require('./timings.json')[voice];
+if (!T) { console.error('usage: node render.js <voice> [out.mp4]'); process.exit(1); }
+const DURATION = T.duration;
+const args = process.argv.slice(3);
 
 (async () => {
   const browser = await chromium.launch();
@@ -15,6 +20,7 @@ const args = process.argv.slice(2);
   await page.goto('file://' + path.join(here, 'intro.html'));
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() => Promise.all([...document.fonts].map(f => f.load())));
+  await page.evaluate(t => window.setTiming(t), T);
 
   if (args[0] === '--stills') {
     for (const t of args[1].split(',')) {
@@ -28,7 +34,7 @@ const args = process.argv.slice(2);
   const out = args[0] || path.join(here, '../../www/video/what-is-kwanzaa.mp4');
   const ff = spawn('ffmpeg', ['-v', 'error', '-y',
     '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-',
-    '-i', path.join(here, 'narration.mp3'),
+    '-i', path.join(here, T.audio),
     '-c:v', 'libx264', '-preset', 'slow', '-crf', '23', '-pix_fmt', 'yuv420p', '-r', String(FPS),
     '-c:a', 'aac', '-b:a', '128k', '-ac', '1', '-af', 'apad', '-t', String(DURATION),
     '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
