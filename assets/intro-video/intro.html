@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>What is Kwanzaa? (intro video source)</title>
+<link href="../../www/fonts/fonts.css" rel="stylesheet">
+<style>
+/* 1080x1080 stage, drawn with the app's own palette and kinara. Nothing animates on its own:
+   render.js calls window.renderAt(seconds) for every frame so the video is exact and repeatable. */
+:root{--mat:#e0a22e;--mat-ink:#1c1406;--red:#b4261d;--green:#1d6a39;--black:#17130f;
+  --display:"Bricolage Grotesque","Arial Narrow",sans-serif;--body:"Source Serif 4",Georgia,serif}
+*{box-sizing:border-box;margin:0}
+html,body{width:1080px;height:1080px;overflow:hidden}
+body{color:var(--mat-ink);background-color:var(--mat);
+  background-image:
+    repeating-linear-gradient(90deg,rgba(60,35,0,.13) 0 3px,transparent 3px 14px),
+    repeating-linear-gradient(0deg,rgba(255,240,190,.20) 0 5px,transparent 5px 14px),
+    repeating-linear-gradient(0deg,rgba(60,35,0,.10) 0 2px,transparent 2px 28px)}
+.band{position:absolute;left:0;top:0;width:100%;height:30px;
+  background:repeating-linear-gradient(90deg,var(--black) 0 60px,var(--red) 60px 120px,var(--black) 120px 180px,var(--green) 180px 240px)}
+.scene{position:absolute;left:70px;right:70px;top:78px;height:400px;opacity:0;display:flex;flex-direction:column;gap:18px}
+.kick{font-family:var(--display);font-weight:700;font-size:30px;letter-spacing:.1em;text-transform:uppercase}
+.head{font-family:var(--display);font-weight:800;font-stretch:80%;font-size:84px;line-height:1.0;letter-spacing:-.015em;text-wrap:balance}
+.head.xl{font-size:190px;font-stretch:78%;text-transform:uppercase;letter-spacing:-.02em;line-height:.9}
+.head.sw{font-size:112px}
+.sub{font-family:var(--body);font-weight:600;font-size:40px;line-height:1.3;max-width:900px;text-wrap:balance}
+.chip{align-self:flex-start;font-family:var(--display);font-weight:800;font-size:36px;background:var(--mat-ink);color:#f6e3b5;border-radius:10px;padding:10px 22px}
+.eng{font-family:var(--display);font-weight:600;font-size:50px;line-height:1.1}
+.pill{display:inline-block;width:22px;height:44px;border-radius:10px 10px 4px 4px;vertical-align:-6px;margin-right:14px;border:2px solid rgba(28,20,6,.45)}
+#kinara{position:absolute;left:50px;bottom:28px;width:980px;height:602px}
+</style>
+</head>
+<body>
+<div class="band"></div>
+
+<div class="scene" id="s1">
+  <p class="kick">Welcome</p>
+  <h1 class="head xl">Kwanzaa</h1>
+  <p class="sub" data-at="1.0">A seven-day celebration of African American and Pan-African family, community and culture.</p>
+  <p class="chip" data-at="8.4">December 26 – January 1</p>
+</div>
+<div class="scene" id="s2">
+  <p class="kick">What it is</p>
+  <h1 class="head">A cultural holiday, not a religious one</h1>
+  <p class="sub" data-at="16.0">People of any faith keep it, often alongside Christmas and New Year’s.</p>
+</div>
+<div class="scene" id="s3">
+  <p class="kick">Origin</p>
+  <h1 class="head">Created in 1966 by Dr. Maulana Karenga</h1>
+  <p class="sub" data-at="27.2">Modeled on African first-harvest festivals.</p>
+  <p class="sub" data-at="30.8">The name comes from the Swahili for “first fruits.”</p>
+</div>
+<div class="scene" id="s4">
+  <p class="kick">Seven days, seven principles</p>
+  <h1 class="head sw">Nguzo Saba</h1>
+  <p class="eng">The Seven Principles</p>
+</div>
+<div class="scene" id="s5">
+  <p class="kick">Each evening</p>
+  <h1 class="head">Light one more candle</h1>
+  <p class="sub" data-at="55.4">The family gathers and talks about that day’s principle.</p>
+</div>
+<div class="scene" id="s6">
+  <p class="kick">The close</p>
+  <h1 class="head">Karamu, the feast</h1>
+  <p class="chip" data-at="61.6">December 31</p>
+  <p class="sub" data-at="63.3">Then a day of reflection, and gifts for the children, on January 1.</p>
+</div>
+<div id="days"></div>
+
+<svg id="kinara" viewBox="0 0 700 430"></svg>
+
+<script>
+/* Same data and drawing as the app (www/index.html): positions 0..6 left to right are
+   three red, black, three green; candles are lit centre first, then alternating outward. */
+const DAYS=[["Umoja","Unity"],["Kujichagulia","Self-Determination"],["Ujima","Collective Work and Responsibility"],
+  ["Ujamaa","Cooperative Economics"],["Nia","Purpose"],["Kuumba","Creativity"],["Imani","Faith"]];
+const POS_COLOR=["red","red","red","black","green","green","green"];
+const ORDER=[3,2,4,1,5,0,6];                       // position lit on day 1..7
+const HEX={black:"#17130f",red:"#b4261d",green:"#1d6a39"};
+const LIT_AT=[40.34,41.24,42.80,45.15,46.75,47.49,48.55];   // when each principle is spoken
+const SCENES=[["s1",0.2,12.3],["s2",12.8,21.9],["s3",22.4,35.0],["s4",35.5,40.1],["s5",50.6,58.0],["s6",58.4,999]];
+const DAY_END=50.2;
+
+/* one caption per principle */
+document.getElementById("days").innerHTML=DAYS.map((d,i)=>`<div class="scene" id="d${i+1}">
+  <p class="kick"><span class="pill" style="background:${HEX[POS_COLOR[ORDER[i]]]}"></span>Day ${i+1} of 7</p>
+  <h1 class="head sw">${d[0]}</h1><p class="eng">${d[1]}</p></div>`).join("");
+
+const svg=document.getElementById("kinara"), dayAt={};
+ORDER.forEach((p,i)=>dayAt[p]=i+1);
+(function draw(){
+  let s=`<defs>
+    <radialGradient id="gl"><stop offset="0" stop-color="#fff6c8" stop-opacity=".95"/><stop offset=".45" stop-color="#ffd257" stop-opacity=".45"/><stop offset="1" stop-color="#ffd257" stop-opacity="0"/></radialGradient>
+    <linearGradient id="fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff7a1a"/><stop offset=".55" stop-color="#ffc631"/><stop offset="1" stop-color="#fff3b0"/></linearGradient>
+    <linearGradient id="wd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a3a22"/><stop offset="1" stop-color="#2e1b0e"/></linearGradient>
+  </defs><ellipse cx="350" cy="408" rx="330" ry="14" fill="rgba(40,22,0,.28)"/>`;
+  for(let i=0;i<7;i++){ const x=350+(i-3)*82, top=292-(3-Math.abs(i-3))*24;
+    s+=`<rect x="${x-41}" y="${top}" width="82.5" height="${372-top}" fill="url(#wd)"/>
+        <rect x="${x-41}" y="${top}" width="82.5" height="5" fill="#7a5433" opacity=".7"/>
+        <rect x="${x-21}" y="${top-10}" width="42" height="11" rx="3" fill="#2e1b0e"/>`; }
+  s+=`<rect x="40" y="370" width="620" height="34" rx="5" fill="#2e1b0e"/>`;
+  for(let k=0;k<25;k++){ const x=62+k*24; s+=`<path d="M${x} 387l8-9 8 9-8 9z" fill="${k%2?'#b4261d':'#e0a22e'}" opacity=".9"/>`; }
+  for(let i=0;i<7;i++){ const x=350+(i-3)*82, top=292-(3-Math.abs(i-3))*24, d=dayAt[i], H=150, cy=top-10-H;
+    s+=`<circle id="g${d}" cx="${x}" cy="${cy-26}" r="58" fill="url(#gl)" opacity="0"/>
+      <rect x="${x-15}" y="${cy}" width="30" height="${H}" rx="5" fill="${HEX[POS_COLOR[i]]}"/>
+      <rect x="${x-15}" y="${cy}" width="8" height="${H}" rx="4" fill="#fff" opacity=".13"/>
+      <path d="M${x} ${cy}v-9" stroke="#1a1208" stroke-width="2.5" stroke-linecap="round"/>
+      <g id="f${d}" data-x="${x}" data-y="${cy-5}" opacity="0"><path d="M${x} ${cy-5}c-13-9-10-27 0-44 10 17 13 35 0 44z" fill="url(#fl)"/>
+        <path d="M${x} ${cy-7}c-6-5-5-13 0-21 5 8 6 16 0 21z" fill="#fff8d6"/></g>
+      <circle id="n${d}" cx="${x}" cy="${top+34}" r="15" fill="transparent" stroke="#e0a22e" stroke-width="2"/>
+      <text id="t${d}" x="${x}" y="${top+40.5}" text-anchor="middle" font-family="Bricolage Grotesque,sans-serif" font-weight="800" font-size="18" fill="#e0a22e">${d}</text>`; }
+  svg.innerHTML=s;
+})();
+
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const ease=p=>1-Math.pow(1-clamp(p),3);
+const back=p=>{p=clamp(p);const c=1.9;return 1+(c+1)*Math.pow(p-1,3)+c*Math.pow(p-1,2);};
+function show(el,t,a,b){            // fade and rise in at a, fade out before b
+  const i=ease((t-a)/0.5), o=1-ease((t-(b-0.35))/0.35);
+  el.style.opacity=Math.min(i,o); el.style.transform=`translateY(${(1-i)*18}px)`;
+}
+window.renderAt=function(t){
+  for(const [id,a,b] of SCENES){ const el=document.getElementById(id); show(el,t,a,b);
+    el.querySelectorAll("[data-at]").forEach(c=>{ const p=ease((t-+c.dataset.at)/0.5); c.style.opacity=p; c.style.transform=`translateY(${(1-p)*14}px)`; }); }
+  for(let d=1;d<=7;d++){
+    const L=LIT_AT[d-1], end=d<7?LIT_AT[d]:DAY_END;
+    show(document.getElementById("d"+d),t,L-0.1,end+0.25);
+    const f=document.getElementById("f"+d), x=+f.dataset.x, y=+f.dataset.y, p=(t-L)/0.6;
+    const sc=p<=0?0:back(p), fx=1+0.04*Math.sin(t*7.1+d*1.3), fy=1+0.05*Math.sin(t*5.3+d*2.1), sk=2.5*Math.sin(t*4.3+d*1.7);
+    f.setAttribute("opacity",clamp(p*2));
+    f.setAttribute("transform",`translate(${x} ${y}) skewX(${sk}) scale(${sc*fx} ${sc*fy}) translate(${-x} ${-y})`);
+    document.getElementById("g"+d).setAttribute("opacity",ease((t-L)/0.9)*(0.92+0.08*Math.sin(t*6+d)));
+    const on=t>=L&&t<end+0.25&&t<DAY_END;      // highlight the day being named
+    document.getElementById("n"+d).setAttribute("fill",on?"#e0a22e":"transparent");
+    document.getElementById("t"+d).setAttribute("fill",on?"#1c1406":"#e0a22e");
+  }
+  const k=ease((t-0.1)/0.9); svg.style.opacity=k; svg.style.transform=`translateY(${(1-k)*40}px)`;
+};
+window.renderAt(0);
+</script>
+</body>
+</html>

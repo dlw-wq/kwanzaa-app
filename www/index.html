@@ -124,6 +124,7 @@ nav a[aria-current="page"]{color:var(--ink);border-top-color:var(--accent)}
 .welcome .kick{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.1em;text-transform:uppercase}
 .welcome h1{font-size:clamp(52px,16vw,96px);font-weight:800;font-stretch:78%;letter-spacing:-.02em;text-transform:uppercase}
 .welcome .lead{font-size:21px;line-height:1.4;font-weight:600}
+.wvideo{display:block;width:100%;aspect-ratio:1;border-radius:8px;background:var(--mat-ink)}
 .wlist{list-style:none;margin:0;padding:0;border-top:2px solid var(--mat-ink)}
 .wlist li{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid rgba(28,20,6,.35);font-size:16.5px;line-height:1.45}
 .wlist b{font-family:var(--display);font-weight:800;font-size:15px;letter-spacing:.04em;text-transform:uppercase;padding-top:2px}
@@ -189,6 +190,9 @@ td:first-child{font-family:var(--display);font-weight:700;white-space:nowrap}
     <p class="kick">Welcome</p>
     <h1 id="wTitle">Kwanzaa</h1>
     <p class="lead">A seven-day celebration of African American and Pan-African family, community and culture, held every year from December 26 to January 1.</p>
+    <video class="wvideo" id="wVideo" controls playsinline preload="metadata" poster="video/what-is-kwanzaa.jpg" aria-label="What is Kwanzaa? A one-minute narrated introduction">
+      <source src="video/what-is-kwanzaa.mp4" type="video/mp4">
+    </video>
     <ul class="wlist">
       <li><b>What it is</b><span>A cultural holiday, not a religious one. People of any faith keep it, often alongside Christmas and New Year’s.</span></li>
       <li><b>Origin</b><span>Created in 1966 by Dr. Maulana Karenga and modeled on African first-harvest festivals. The name comes from the Swahili for “first fruits.”</span></li>
@@ -456,7 +460,7 @@ const state = { sel: S.day||1, preview: 0, order: "alt" };
 let welcomed = false;
 try{ welcomed = localStorage.getItem("kwanzaa.welcomed")==="1"; }catch(e){}
 const welcomeEl = document.getElementById("welcome");
-function showWelcome(on){ welcomeEl.hidden=!on; if(on){ document.getElementById("wGo").focus({preventScroll:true}); welcomeEl.scrollTop=0; } }
+function showWelcome(on){ welcomeEl.hidden=!on; if(!on) document.getElementById("wVideo").pause(); if(on){ document.getElementById("wGo").focus({preventScroll:true}); welcomeEl.scrollTop=0; } }
 document.getElementById("wGo").addEventListener("click",()=>{ welcomed=true; try{localStorage.setItem("kwanzaa.welcomed","1")}catch(e){} showWelcome(false); });
 document.getElementById("aboutBtn").addEventListener("click",()=>showWelcome(true));
 addEventListener("keydown",e=>{ if(e.key==="Escape" && !welcomeEl.hidden) document.getElementById("wGo").click(); });
