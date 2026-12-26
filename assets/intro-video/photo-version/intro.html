@@ -1,0 +1,100 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>What is Kwanzaa? (photo version)</title>
+<!-- The version shipped in the app. Its moving picture is kinara-clip.mp4, an 8-second AI clip
+     (ElevenLabs, Veo 3.1 Lite) generated from a photo of a kinara. Before rendering, split the clip into frames:
+       mkdir clip && ffmpeg -i kinara-clip.mp4 -vf "crop=1076:720:102:0,scale=960:642" -q:v 3 clip/f%04d.jpg
+     then run, from assets/intro-video:  node render.js kelli-photo -->
+<link href="../../../www/fonts/fonts.css" rel="stylesheet">
+<style>
+/* 1080x1080 stage, drawn with the app's own palette and kinara. Nothing animates on its own:
+   render.js calls window.renderAt(seconds) for every frame so the video is exact and repeatable. */
+:root{--mat:#e0a22e;--mat-ink:#1c1406;--red:#b4261d;--green:#1d6a39;--black:#17130f;
+  --display:"Bricolage Grotesque","Arial Narrow",sans-serif;--body:"Source Serif 4",Georgia,serif}
+*{box-sizing:border-box;margin:0}
+html,body{width:1080px;height:1080px;overflow:hidden}
+body{color:var(--mat-ink);background-color:var(--mat);
+  background-image:
+    repeating-linear-gradient(90deg,rgba(60,35,0,.13) 0 3px,transparent 3px 14px),
+    repeating-linear-gradient(0deg,rgba(255,240,190,.20) 0 5px,transparent 5px 14px),
+    repeating-linear-gradient(0deg,rgba(60,35,0,.10) 0 2px,transparent 2px 28px)}
+.band{position:absolute;left:0;top:0;width:100%;height:30px;
+  background:repeating-linear-gradient(90deg,var(--black) 0 60px,var(--red) 60px 120px,var(--black) 120px 180px,var(--green) 180px 240px)}
+.scene{position:absolute;left:70px;right:70px;top:78px;height:400px;opacity:0;display:flex;flex-direction:column;gap:18px}
+.kick{font-family:var(--display);font-weight:700;font-size:30px;letter-spacing:.1em;text-transform:uppercase}
+.head{font-family:var(--display);font-weight:800;font-stretch:80%;font-size:84px;line-height:1.0;letter-spacing:-.015em;text-wrap:balance}
+.head.xl{font-size:190px;font-stretch:78%;text-transform:uppercase;letter-spacing:-.02em;line-height:.9}
+.head.sw{font-size:112px}
+.sub{font-family:var(--body);font-weight:600;font-size:40px;line-height:1.3;max-width:900px;text-wrap:balance}
+.chip{align-self:flex-start;font-family:var(--display);font-weight:800;font-size:36px;background:var(--mat-ink);color:#f6e3b5;border-radius:10px;padding:10px 22px}
+.eng{font-family:var(--display);font-weight:600;font-size:50px;line-height:1.1}
+.pill{display:inline-block;width:22px;height:44px;border-radius:10px 10px 4px 4px;vertical-align:-6px;margin-right:14px;border:2px solid rgba(28,20,6,.45)}
+#frame{position:absolute;left:60px;bottom:36px;width:960px;height:516px;border-radius:18px;overflow:hidden;background:#1c1406;box-shadow:0 10px 0 rgba(40,22,0,.28)}
+#cam{position:absolute;left:0;top:-62px;width:960px;height:640px;transform-origin:479px 300px}
+#cam img{position:absolute;inset:0;width:960px;height:640px;display:block}
+.gl{position:absolute;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;opacity:0;mix-blend-mode:screen;
+  background:radial-gradient(circle,rgba(255,246,200,.95) 0,rgba(255,210,87,.5) 40%,rgba(255,210,87,0) 70%)}
+.scene{height:380px}
+</style></head><body>
+<div class="band"></div>
+<div class="scene" id="s1">
+  <p class="kick">Welcome</p>
+  <h1 class="head xl">Kwanzaa</h1>
+  <p class="sub" data-at="s1sub">A seven-day celebration of African American and Pan-African family, community and culture.</p>
+  <p class="chip" data-at="s1chip">December 26 – January 1</p>
+</div>
+<div class="scene" id="s2">
+  <p class="kick">What it is</p>
+  <h1 class="head">A cultural holiday, not a religious one</h1>
+  <p class="sub" data-at="s2sub">People of any faith keep it, often alongside Christmas and New Year’s.</p>
+</div>
+<div class="scene" id="s3">
+  <p class="kick">Origin</p>
+  <h1 class="head">Created in 1966 by Dr. Maulana Karenga</h1>
+  <p class="sub" data-at="s3sub1">Modeled on African first-harvest festivals.</p>
+  <p class="sub" data-at="s3sub2">The name comes from the Swahili for “first fruits.”</p>
+</div>
+<div class="scene" id="s4">
+  <p class="kick">Seven days, seven principles</p>
+  <h1 class="head sw">Nguzo Saba</h1>
+  <p class="eng">The Seven Principles</p>
+</div>
+<div class="scene" id="s5">
+  <p class="kick">Each evening</p>
+  <h1 class="head">Light one more candle</h1>
+  <p class="sub" data-at="s5sub">The family gathers and talks about that day’s principle.</p>
+</div>
+<div class="scene" id="s6">
+  <p class="kick">The close</p>
+  <h1 class="head">Karamu, the feast</h1>
+  <p class="chip" data-at="s6chip">December 31</p>
+  <p class="sub" data-at="s6sub">Then a day of reflection, and gifts for the children, on January 1.</p>
+</div>
+<div id="days"></div>
+<div id="frame"><canvas id="cv" width="960" height="516"></canvas></div>
+<script>
+const DAYS=[["Umoja","Unity"],["Kujichagulia","Self-Determination"],["Ujima","Collective Work and Responsibility"],
+  ["Ujamaa","Cooperative Economics"],["Nia","Purpose"],["Kuumba","Creativity"],["Imani","Faith"]];
+const POS_COLOR=["red","red","red","black","green","green","green"];
+const ORDER=[3,2,4,1,5,0,6];
+const HEX={black:"#17130f",red:"#b4261d",green:"#1d6a39"};
+/* flame centres in the photo, left to right, in frame pixels */
+const FLAME=[[280,183],[342,174],[404,170],[479,122],[552,168],[624,170],[691,174]];
+let T={scenes:{},at:{},lit:[1,2,3,4,5,6,7],dayEnd:8,duration:10};
+document.getElementById("days").innerHTML=DAYS.map((d,i)=>`<div class="scene" id="d${i+1}">
+  <p class="kick"><span class="pill" style="background:${HEX[POS_COLOR[ORDER[i]]]}"></span>Day ${i+1} of 7</p>
+  <h1 class="head sw">${d[0]}</h1><p class="eng">${d[1]}</p></div>`).join("");
+/* the AI clip, as 192 frames at 24 fps, played forward then backward so it loops without a jump */
+const N=192, FR=[]; const cx=document.getElementById("cv").getContext("2d");
+window.ready=Promise.all(Array.from({length:N},(_,i)=>new Promise(r=>{const im=new Image(); im.onload=r; im.src=`clip/f${String(i+1).padStart(4,"0")}.jpg`; FR[i]=im;})));
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const ease=p=>1-Math.pow(1-clamp(p),3);
+function show(el,t,a,b){ const i=ease((t-a)/0.5), o=1-ease((t-(b-0.35))/0.35); el.style.opacity=Math.min(i,o); el.style.transform=`translateY(${(1-i)*18}px)`; }
+window.renderAt=function(t){
+  for(const [id,[a,b]] of Object.entries(T.scenes)){ const el=document.getElementById(id); show(el,t,a,b);
+    el.querySelectorAll("[data-at]").forEach(c=>{ const p=ease((t-T.at[c.dataset.at])/0.5); c.style.opacity=p; c.style.transform=`translateY(${(1-p)*14}px)`; }); }
+  for(let d=1;d<=7;d++){ const L=T.lit[d-1], end=d<7?T.lit[d]:T.dayEnd; show(document.getElementById("d"+d),t,L-0.1,end+0.25); }
+  const f=Math.floor(t*24)%(2*N-2), i=f<N?f:2*N-2-f;
+  if(FR[i]&&FR[i].complete) cx.drawImage(FR[i],0,-14);
+  const k=ease((t-0.1)/0.9), fr=document.getElementById("frame"); fr.style.opacity=k; fr.style.transform=`translateY(${(1-k)*40}px)`;
+};
+window.setTiming=function(x){ T=x; window.renderAt(0); };
+</script></body></html>

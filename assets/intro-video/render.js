@@ -1,6 +1,7 @@
 // Renders intro.html frame by frame and joins it with narration.mp3.
 // Needs Playwright (with Chromium) and ffmpeg.
 // Usage: node render.js <voice> [out.mp4]      voice is a key in timings.json (masanja, kelli)
+//        (kelli-photo renders photo-version/intro.html, the version shipped in the app)
 //        node render.js <voice> --stills 5,20,41.5 [dir]   writes still-<t>.png for a quick check
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
@@ -17,9 +18,10 @@ const args = process.argv.slice(3);
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: SIZE, height: SIZE }, deviceScaleFactor: 1 });
-  await page.goto('file://' + path.join(here, 'intro.html'));
+  await page.goto('file://' + path.join(here, T.html || 'intro.html'));
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() => Promise.all([...document.fonts].map(f => f.load())));
+  await page.evaluate(() => window.ready);   // photo version: wait for its clip frames
   await page.evaluate(t => window.setTiming(t), T);
 
   if (args[0] === '--stills') {
